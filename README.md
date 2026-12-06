@@ -2,6 +2,9 @@
 
 Official Windows launcher, pinned Wine/DXVK, persistent per-user prefix. x86_64-linux only.
 
+Experimental: package and NixOS builds are checked, but login, gameplay and live
+self-updates still need testing on a GPU-equipped desktop.
+
 ```sh
 devenv shell -- eve-build
 

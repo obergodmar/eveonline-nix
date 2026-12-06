@@ -14,12 +14,12 @@ non-NixOS distributions are not validated.
 
 ## NixOS configuration
 
-Add this flake as an input (replace the example repository):
+Add this flake as an input:
 
 ```nix
 {
   inputs.eve-online = {
-    url = "github:OWNER/eveonline-nix";
+    url = "github:obergodmar/eveonline-nix/master";
 
     inputs.nixpkgs.follows = "nixpkgs";
   };
