@@ -1,0 +1,16 @@
+# EVE Online on NixOS
+
+Official Windows launcher, pinned Wine/DXVK, persistent per-user prefix. x86_64-linux only.
+
+```sh
+devenv shell -- eve-build
+
+nix run .
+```
+
+The first run installs the pinned launcher. If the installer opens it automatically,
+close that window once so initialization can finish. Select **DirectX 11** in the
+launcher: this package supplies DXVK, not a DirectX 12 implementation.
+
+- [Setup, updates and NixOS integration](docs/usage.md)
+- [Development and verification](docs/development.md)
