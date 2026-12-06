@@ -51,6 +51,33 @@ let
     ];
   };
 
+  virtualScreen = nixpkgs.lib.nixosSystem {
+    inherit system;
+
+    modules = [
+      module
+      {
+        system.stateVersion = "26.05";
+
+        nixpkgs.config.allowUnfree = true;
+
+        services.eve-online = {
+          enable = true;
+
+          gamescope = {
+            enable = true;
+
+            width = 1920;
+
+            height = 1080;
+
+            fullscreen = false;
+          };
+        };
+      }
+    ];
+  };
+
   overridden = nixpkgs.lib.nixosSystem {
     inherit system;
 
@@ -68,6 +95,10 @@ let
     ];
   };
 in
+assert rejects { gamescopeWidth = 0; };
+
+assert rejects { gamescopeHeight = "1440"; };
+
 assert rejects { wineDpi = 0; };
 
 assert rejects { wineDpi = "150%"; };
@@ -100,5 +131,13 @@ pkgs.runCommand "eve-module-contract" { } ''
   grep -F 'export EVE_WINDOWS_VERSION=win11' "$script"
   grep -F 'export DXVK_HUD=fps' "$script"
   grep -F 'export WINEESYNC=1' "$script"
+  virtualScript=${virtualScreen.config.services.eve-online.package}/bin/eve-online
+  grep -F -- '-w 1920 -h 1080' "$virtualScript"
+  grep -F -- '-W 1920 -H 1080' "$virtualScript"
+  grep -F -- '-b --' "$virtualScript"
+  "$virtualScript" --help | grep -F 'Usage: eve-online'
+  if "$virtualScript" --unknown; then
+    exit 1
+  fi
   touch "$out"
 ''

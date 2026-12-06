@@ -190,3 +190,51 @@ The game's own UI scaling remains an in-game setting; verify it separately.
 For a user service, the desktop must import its display environment into the
 systemd user manager, including `WAYLAND_DISPLAY` on Plasma Wayland.
 The selected DPI (or detection failure) appears in the service journal.
+
+## Fixed virtual screen (Gamescope)
+
+For mixed-DPI desktops where fullscreen or Alt+Tab restores an oversized game
+resolution, opt into a nested Gamescope session:
+
+```nix
+services.eve-online.gamescope = {
+  enable = true;
+
+  width = 2560;
+
+  height = 1440;
+
+  fullscreen = true;
+};
+```
+
+To try the 2560×1440 fullscreen variant directly from this checkout:
+
+```sh
+nix run .#eve-online-gamescope
+```
+
+Close the game and launcher normally before starting the updated package. The
+launcher and its game clients share an isolated XWayland display. Gamescope's
+`-w`/`-h` fix the resolution visible to the game; the outer window can change size
+without adopting KDE's global XWayland resolution. Select 2560×1440 in EVE on the
+first launch, then test Alt+Tab. Use 1920×1080 for a lower rendering workload.
+
+This mode is disabled by default. `fullscreen = false` opens a borderless outer
+window. Super+F toggles Gamescope fullscreen. No desktop-wide scaling settings
+are changed and no new Wine prefix is created. Close all game clients and the
+launcher to end the session; stopping the user service terminates them together.
+
+Wine DPI still controls UI size, separately from the fixed screen resolution.
+For predictable UI size inside the virtual screen, set `wine.dpi = 144;` (150%)
+or another explicit value. Auto detection inside the nested desktop may be
+unavailable, in which case the existing prefix DPI is retained.
+
+Gamescope requires working host Vulkan drivers. It isolates display geometry;
+it does not guarantee higher FPS. Logs share the EVE user service journal.
+
+Package override arguments are `gamescopeEnable`, `gamescopeWidth`,
+`gamescopeHeight`, and `gamescopeFullscreen`. The `gamescope` argument can replace
+the compositor package. `--help` works without starting a compositor.
+
+See the [upstream Gamescope documentation](https://github.com/ValveSoftware/gamescope#options).

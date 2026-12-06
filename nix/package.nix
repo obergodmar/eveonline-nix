@@ -10,6 +10,7 @@
   jq,
   wineWow64Packages,
   dxvk,
+  gamescope,
   winePackage ? wineWow64Packages.stagingFull,
   launcherSource ? import ./launcher-source.nix,
   prefix ? null,
@@ -20,8 +21,16 @@
   dxvkHud ? null,
   dxvkConfig ? "",
   environment ? { },
+  gamescopeEnable ? false,
+  gamescopeWidth ? 2560,
+  gamescopeHeight ? 1440,
+  gamescopeFullscreen ? true,
   writeText,
 }:
+assert builtins.isInt gamescopeWidth && gamescopeWidth > 0 && gamescopeWidth <= 16384;
+
+assert builtins.isInt gamescopeHeight && gamescopeHeight > 0 && gamescopeHeight <= 16384;
+
 assert prefix == null || lib.hasPrefix "/" prefix || lib.hasPrefix "~/" prefix;
 
 assert
@@ -150,6 +159,29 @@ let
           (builtins.readFile ../scripts/eve-online.sh);
   };
 
+  launcher =
+    if !gamescopeEnable then
+      script
+    else
+      writeShellApplication {
+        name = "eve-online";
+
+        text = ''
+          # Help and invalid arguments do not need a compositor or a graphical session.
+          case "''${1:-}" in
+            ""|--install|--winecfg) ;;
+            *) exec ${lib.getExe script} "$@" ;;
+          esac
+
+          echo "EVE Online: Gamescope virtual screen ${toString gamescopeWidth}x${toString gamescopeHeight}."
+
+          exec ${lib.getExe gamescope} \
+            -w ${toString gamescopeWidth} -h ${toString gamescopeHeight} \
+            -W ${toString gamescopeWidth} -H ${toString gamescopeHeight} \
+            ${if gamescopeFullscreen then "-f" else "-b"} -- ${lib.getExe script} "$@"
+        '';
+      };
+
   desktop = makeDesktopItem {
     name = "eve-online";
 
@@ -166,7 +198,7 @@ symlinkJoin {
   name = "eve-online-${launcherSource.version}";
 
   paths = [
-    script
+    launcher
     desktop
   ];
 

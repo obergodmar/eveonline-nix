@@ -24,6 +24,8 @@
           (_: {
             programs.eve-online.enable = true;
 
+            services.eve-online.gamescope.enable = true;
+
             nixpkgs.config.allowUnfree = true;
 
             boot.loader.grub.enable = false;
@@ -45,6 +47,8 @@
         default = package;
 
         eve-online = package;
+
+        eve-online-gamescope = package.override { gamescopeEnable = true; };
       };
 
       apps.${system}.default = {

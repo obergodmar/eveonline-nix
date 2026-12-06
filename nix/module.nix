@@ -134,6 +134,34 @@ in
       };
     };
 
+    gamescope = {
+      enable = lib.mkEnableOption "an isolated Gamescope virtual screen for the launcher and game";
+
+      width = lib.mkOption {
+        type = lib.types.ints.between 1 16384;
+
+        default = 2560;
+
+        description = "Fixed virtual screen width presented to Wine, in pixels.";
+      };
+
+      height = lib.mkOption {
+        type = lib.types.ints.between 1 16384;
+
+        default = 1440;
+
+        description = "Fixed virtual screen height presented to Wine, in pixels.";
+      };
+
+      fullscreen = lib.mkOption {
+        type = lib.types.bool;
+
+        default = true;
+
+        description = "Make the outer Gamescope window fullscreen; false uses a borderless window. The game's virtual resolution stays fixed in either mode.";
+      };
+    };
+
     environment = lib.mkOption {
       type = lib.types.attrsOf lib.types.str;
 
@@ -165,6 +193,14 @@ in
         dxvkHud = cfg.dxvk.hud;
 
         dxvkConfig = cfg.dxvk.config;
+
+        gamescopeEnable = cfg.gamescope.enable;
+
+        gamescopeWidth = cfg.gamescope.width;
+
+        gamescopeHeight = cfg.gamescope.height;
+
+        gamescopeFullscreen = cfg.gamescope.fullscreen;
       };
 
       description = "Final configured launcher. Replacing this package bypasses the prefix/Wine/DXVK/environment options; the replacement owns those settings.";
