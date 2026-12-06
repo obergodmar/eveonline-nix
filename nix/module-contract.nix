@@ -33,9 +33,13 @@ let
 
           autoStart = true;
 
-          wine.windowsVersion = "win11";
+          wine = {
+            dpi = 158;
 
-          wine.dllOverrides."winemenubuilder.exe" = "";
+            windowsVersion = "win11";
+
+            dllOverrides."winemenubuilder.exe" = "";
+          };
 
           dxvk.hud = "fps";
 
@@ -64,6 +68,10 @@ let
     ];
   };
 in
+assert rejects { wineDpi = 0; };
+
+assert rejects { wineDpi = "150%"; };
+
 assert rejects { prefix = "relative/path"; };
 
 assert rejects { environment.WINEPREFIX = "/tmp/unmanaged"; };
@@ -88,6 +96,7 @@ assert
 pkgs.runCommand "eve-module-contract" { } ''
   script=${configured.config.services.eve-online.package}/bin/eve-online
   grep -F "export EVE_DEFAULT_PREFIX='~/Games/EVE'" "$script"
+  grep -F 'export EVE_WINE_DPI=158' "$script"
   grep -F 'export EVE_WINDOWS_VERSION=win11' "$script"
   grep -F 'export DXVK_HUD=fps' "$script"
   grep -F 'export WINEESYNC=1' "$script"

@@ -45,6 +45,8 @@ Include `inputs.eve-online.nixosModules.default` in the host's modules list. The
 
       windowsVersion = "win10";
 
+      dpi = "auto";
+
       debug = "-all";
 
       dllOverrides."winemenubuilder.exe" = "";
@@ -74,19 +76,20 @@ Only `enable = true` is required. The module installs a desktop entry, enables
 64/32-bit graphics libraries and defines a **user** systemd service. GPU selection
 and NVIDIA/AMD/Intel drivers remain host configuration. No root game service runs.
 
-| Option under `services.eve-online` | Default                         | Meaning                                                    |
-| ---------------------------------- | ------------------------------- | ---------------------------------------------------------- |
-| `prefix`                           | `null`                          | Absolute path or `~/…`; null selects the XDG default       |
-| `autoStart`                        | `false`                         | Start with the desktop's graphical session                 |
-| `wine.package`                     | `wineWow64Packages.stagingFull` | Wine with an embedded Mono MSI                             |
-| `wine.windowsVersion`              | `"win10"`                       | `win10` or `win11`; applied on runtime maintenance         |
-| `wine.debug`                       | `"-all"`                        | Default `WINEDEBUG`                                        |
-| `wine.dllOverrides`                | `{ }`                           | Extra DLL entries; values `n`, `b`, `n,b`, `b,n`, or empty |
-| `dxvk.package`                     | `pkgs.dxvk`                     | DXVK with `dxvk32`/`dxvk64` outputs                        |
-| `dxvk.hud`                         | `null`                          | Optional DXVK HUD                                          |
-| `dxvk.config`                      | `""`                            | Immutable DXVK configuration text                          |
-| `environment`                      | `{ }`                           | Extra non-secret process environment                       |
-| `package`                          | Configured wrapper              | Replacing it bypasses the other runtime options            |
+| Option under `services.eve-online` | Default                         | Meaning                                                                     |
+| ---------------------------------- | ------------------------------- | --------------------------------------------------------------------------- |
+| `prefix`                           | `null`                          | Absolute path or `~/…`; null selects the XDG default                        |
+| `autoStart`                        | `false`                         | Start with the desktop's graphical session                                  |
+| `wine.package`                     | `wineWow64Packages.stagingFull` | Wine with an embedded Mono MSI                                              |
+| `wine.windowsVersion`              | `"win10"`                       | `win10` or `win11`; applied on runtime maintenance                          |
+| `wine.dpi`                         | `"auto"`                        | Primary KDE output scale, explicit DPI (96–480), or null to leave unmanaged |
+| `wine.debug`                       | `"-all"`                        | Default `WINEDEBUG`                                                         |
+| `wine.dllOverrides`                | `{ }`                           | Extra DLL entries; values `n`, `b`, `n,b`, `b,n`, or empty                  |
+| `dxvk.package`                     | `pkgs.dxvk`                     | DXVK with `dxvk32`/`dxvk64` outputs                                         |
+| `dxvk.hud`                         | `null`                          | Optional DXVK HUD                                                           |
+| `dxvk.config`                      | `""`                            | Immutable DXVK configuration text                                           |
+| `environment`                      | `{ }`                           | Extra non-secret process environment                                        |
+| `package`                          | Configured wrapper              | Replacing it bypasses the other runtime options                             |
 
 Old `programs.eve-online.enable` and `programs.eve-online.package` remain aliases.
 
@@ -97,7 +100,7 @@ reserved too. Configuration values enter the Nix store: do not put secrets there
 
 To customize `nix run` without a NixOS module, use the same package arguments via
 `packages.x86_64-linux.default.override`, for example `prefix`, `winePackage`,
-`windowsVersion`, `wineDebug`, `dllOverrides`, `dxvkHud`, `dxvkConfig`, `environment`.
+`windowsVersion`, `wineDebug`, `wineDpi`, `dllOverrides`, `dxvkHud`, `dxvkConfig`, `environment`.
 The module maps its nested options to these package arguments.
 
 ## Prefix and state
@@ -166,3 +169,24 @@ Back up the complete prefix while all its Wine processes are stopped. Nix rollba
 only restores the wrapper/runtime/bootstrap installer; it cannot undo upstream
 updates or Wine-prefix migrations. Switching to an older bootstrap can reinstall
 an older launcher. Restore a backup or select a fresh prefix when recovery is needed.
+
+## Desktop scaling
+
+By default, the wrapper reads KDE output configuration with `kscreen-doctor` at
+startup and sets Wine's `HKCU\Control Panel\Desktop\LogPixels` to the primary
+enabled output scale multiplied by 96 (rounded). For example, 165% becomes 158 DPI.
+Detection has a five-second timeout; unavailable or invalid output information
+leaves the existing prefix DPI unchanged. A new Wine prefix normally uses 96 DPI.
+
+For other desktops or a fixed size, set `services.eve-online.wine.dpi = 158;`.
+Use `192` for 200%, `96` for 100%, or `null` to manage DPI yourself with `--winecfg`.
+Null does not undo a previously applied DPI value.
+
+Close the launcher and game normally, then start the updated wrapper. DPI changes
+do not reinstall the launcher or recreate the prefix. The selected DPI applies
+to the entire prefix and is sampled at startup, not when moving between monitors.
+The game's own UI scaling remains an in-game setting; verify it separately.
+
+For a user service, the desktop must import its display environment into the
+systemd user manager, including `WAYLAND_DISPLAY` on Plasma Wayland.
+The selected DPI (or detection failure) appears in the service journal.

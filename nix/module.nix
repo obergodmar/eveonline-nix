@@ -61,6 +61,18 @@ in
         description = "Windows version configured in the managed prefix.";
       };
 
+      dpi = lib.mkOption {
+        type = lib.types.nullOr (
+          lib.types.either (lib.types.enum [ "auto" ]) (lib.types.ints.between 96 480)
+        );
+
+        default = "auto";
+
+        example = 158;
+
+        description = "Wine DPI at startup. Auto uses the primary enabled KDE output scale; unavailable detection preserves the prefix setting. Null leaves DPI unmanaged. Applies to the entire prefix, not individual monitors.";
+      };
+
       debug = lib.mkOption {
         type = lib.types.str;
 
@@ -145,6 +157,8 @@ in
         inherit (cfg.wine) windowsVersion dllOverrides;
 
         wineDebug = cfg.wine.debug;
+
+        wineDpi = cfg.wine.dpi;
 
         dxvk = cfg.dxvk.package;
 

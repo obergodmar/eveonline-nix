@@ -6,6 +6,8 @@
   makeDesktopItem,
   coreutils,
   util-linux,
+  kdePackages,
+  jq,
   wineWow64Packages,
   dxvk,
   winePackage ? wineWow64Packages.stagingFull,
@@ -13,6 +15,7 @@
   prefix ? null,
   windowsVersion ? "win10",
   wineDebug ? "-all",
+  wineDpi ? "auto",
   dllOverrides ? { },
   dxvkHud ? null,
   dxvkConfig ? "",
@@ -20,6 +23,9 @@
   writeText,
 }:
 assert prefix == null || lib.hasPrefix "/" prefix || lib.hasPrefix "~/" prefix;
+
+assert
+  wineDpi == null || wineDpi == "auto" || (builtins.isInt wineDpi && wineDpi >= 96 && wineDpi <= 480);
 
 assert builtins.elem windowsVersion [
   "win10"
@@ -81,6 +87,7 @@ let
     runtimeInputs = [
       coreutils
       util-linux
+      jq
     ];
 
     text =
@@ -97,6 +104,8 @@ let
               EVE_DEFAULT_PREFIX = if prefix == null then "" else prefix;
 
               EVE_WINE_DEBUG = wineDebug;
+
+              EVE_WINE_DPI = if wineDpi == null then "" else toString wineDpi;
 
               EVE_DLL_OVERRIDES = lib.concatStringsSep ";" (
                 lib.mapAttrsToList (name: value: "${name}=${value}") dllOverrides
@@ -115,6 +124,7 @@ let
       +
         lib.replaceStrings
           [
+            "@kscreen@"
             "@wine@"
             "@wineserver@"
             "@wineboot@"
@@ -126,6 +136,7 @@ let
             "@runtimeId@"
           ]
           [
+            "${kdePackages.libkscreen}/bin/kscreen-doctor"
             "${winePackage}/bin/wine"
             "${winePackage}/bin/wineserver"
             "${winePackage}/bin/wineboot"

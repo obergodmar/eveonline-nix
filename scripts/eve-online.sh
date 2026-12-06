@@ -93,6 +93,33 @@ if [[ ! -f $state/runtime-id ]] || [[ $(cat "$state/runtime-id") != "$runtime_id
   mv "$state/runtime-id.tmp" "$state/runtime-id"
 fi
 
+# Wine uses one prefix-wide DPI; sample the desktop only before starting apps.
+dpi=${EVE_WINE_DPI:-}
+
+if [[ $dpi == auto ]]; then
+  qt_platform=xcb
+
+  if [[ -n ${WAYLAND_DISPLAY:-} ]]; then
+    qt_platform=wayland
+  fi
+
+  dpi=$(QT_QPA_PLATFORM="$qt_platform" timeout 5 '@kscreen@' -j 2>/dev/null | jq -er '
+    [.outputs[] | select(.enabled == true and (.scale | type == "number"))]
+    | sort_by(if (.priority // 0) > 0 then .priority else 999999 end)
+    | first.scale * 96 | round | select(. >= 96 and . <= 480)
+  ' 2>/dev/null) || dpi=""
+
+  if [[ -z $dpi ]]; then
+    echo 'EVE Online: desktop DPI unavailable; preserving Wine DPI.' >&2
+  fi
+fi
+
+if [[ -n $dpi ]]; then
+  echo "EVE Online: configuring Wine DPI to $dpi."
+  '@wine@' reg add 'HKCU\Control Panel\Desktop' /v LogPixels /t REG_DWORD /d "$dpi" /f
+  '@wineserver@' -w
+fi
+
 export WINEDLLOVERRIDES="dxgi,d3d11,d3d9=n,b;$WINEDLLOVERRIDES"
 
 if [[ ${1:-} == --winecfg ]]; then

@@ -29,15 +29,17 @@ case $(basename "$0") in
         touch "$WINEPREFIX/local/eve-online/Update.exe"
         ;;
     esac ;;
+  kscreen) printf '%s\n' "${TEST_OUTPUTS:-}" ;;
   winepath) echo "$WINEPREFIX/local" ;;
   wineboot) mkdir -p "$WINEPREFIX/drive_c/windows/"{system32,syswow64} ;;
 esac
 MOCK
 sed -i "1c\\#!$(command -v bash)" "$test_dir/bin/mock"
 chmod +x "$test_dir/bin/mock"
-for cmd in wine winepath wineboot wineserver; do ln -s mock "$test_dir/bin/$cmd"; done
+for cmd in wine winepath wineboot wineserver kscreen; do ln -s mock "$test_dir/bin/$cmd"; done
 render() {
-  sed -e "s|@wine@|$test_dir/bin/wine|g" \
+  sed -e "s|@kscreen@|$test_dir/bin/kscreen|g" \
+    -e "s|@wine@|$test_dir/bin/wine|g" \
     -e "s|@winepath@|$test_dir/bin/winepath|g" \
     -e "s|@wineboot@|$test_dir/bin/wineboot|g" \
     -e "s|@wineserver@|$test_dir/bin/wineserver|g" \
@@ -96,5 +98,25 @@ EVE_DEFAULT_PREFIX=\~/"$home_prefix_relative" bash "$test_dir/run" --install
 mv "$EVE_ONLINE_HOME/prefix/.eve-online/installer-id" "$EVE_ONLINE_HOME/installer-id"
 bash "$test_dir/run" --install
 [[ -f $EVE_ONLINE_HOME/prefix/.eve-online/installer-id ]]
+
+boot_count=$(grep -c '^wineboot -u' "$TEST_LOG")
+
+# Auto DPI follows primary output, not the first or largest output.
+export TEST_OUTPUTS='{"outputs":[{"enabled":true,"priority":2,"scale":1},{"enabled":false,"priority":1,"scale":3},{"enabled":true,"priority":1,"scale":1.65}]}'
+EVE_WINE_DPI=auto bash "$test_dir/run" --install
+grep -Fq 'reg add HKCU\Control Panel\Desktop /v LogPixels /t REG_DWORD /d 158 /f' "$TEST_LOG"
+
+EVE_WINE_DPI=192 bash "$test_dir/run" --install
+grep -Fq '/d 192 /f' "$TEST_LOG"
+
+# Missing or malformed display information preserves existing DPI and still launches.
+reg_count=$(grep -c 'reg add' "$TEST_LOG")
+TEST_OUTPUTS=invalid EVE_WINE_DPI=auto bash "$test_dir/run" --install
+TEST_OUTPUTS='{"outputs":[]}' EVE_WINE_DPI=auto bash "$test_dir/run" --install
+EVE_WINE_DPI='' bash "$test_dir/run" --install
+[[ $(grep -c 'reg add' "$TEST_LOG") == "$reg_count" ]]
+[[ -f $EVE_ONLINE_HOME/prefix/preserve ]]
+
+[[ $(grep -c '^wineboot -u' "$TEST_LOG") == "$boot_count" ]]
 
 printf 'Runtime lifecycle tests passed.\n'

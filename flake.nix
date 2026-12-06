@@ -78,6 +78,7 @@
               nativeBuildInputs = [
                 pkgs.bash
                 pkgs.coreutils
+                pkgs.jq
                 pkgs.util-linux
               ];
             }
