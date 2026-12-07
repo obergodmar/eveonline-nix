@@ -15,5 +15,5 @@ The first run installs the pinned launcher. If the installer opens it automatica
 close that window once so initialization can finish. Select **DirectX 11** in the
 launcher: this package supplies DXVK, not a DirectX 12 implementation.
 
-- [Setup, updates and NixOS integration](docs/usage.md)
+- [Setup, updates, NixOS and Home Manager integration](docs/usage.md)
 - [Development and verification](docs/development.md)

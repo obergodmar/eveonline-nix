@@ -12,7 +12,7 @@ direnv allow
 | `eve-format-check`               | Non-mutating formatting check                           |
 | `eve-lint`                       | Statix, deadnix and ShellCheck                          |
 | `eve-test`                       | Hermetic lifecycle tests using mock Wine commands       |
-| `eve-eval`                       | Evaluate flake packages and NixOS test system           |
+| `eve-eval`                       | Evaluate packages, NixOS and Home Manager checks        |
 | `eve-check`                      | Formatting, lint, tests and evaluation                  |
 | `eve-build [Nix options]`        | Build the real launcher package                         |
 | `eve-module-build [Nix options]` | Build a standalone NixOS system with the module enabled |
@@ -39,7 +39,7 @@ GPU-equipped desktop. Do not equate evaluation or system builds with this test.
 ## Additional checks
 
 ```sh
-devenv shell -- nix build path:.#checks.x86_64-linux.runtime path:.#checks.x86_64-linux.module-contract --no-link
+devenv shell -- nix build path:.#checks.x86_64-linux.runtime path:.#checks.x86_64-linux.module-contract path:.#checks.x86_64-linux.home-module-contract --no-link
 
 # On a machine with KVM:
 devenv shell -- nix build -L path:.#checks.x86_64-linux.nixos-vm --no-link
@@ -49,3 +49,8 @@ The VM test checks the installed desktop entry, command, root guard and graphics
 paths after boot. It does not sign in or download the game. The module contract
 also checks disabled defaults, aliases, package replacement, user-service
 autostart, configured wrapper values and rejected reserved settings.
+
+The Home Manager contract builds an activation package and user unit, checks
+disabled/alias/autostart behavior, and compares the default launcher package and
+service settings with NixOS to guard prefix compatibility. Home Manager is pinned
+only for these checks; exported modules use the consumer's module system.

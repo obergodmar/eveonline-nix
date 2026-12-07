@@ -3,8 +3,17 @@
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
 
+  inputs.home-manager = {
+    url = "github:nix-community/home-manager/release-26.05";
+    inputs.nixpkgs.follows = "nixpkgs";
+  };
+
   outputs =
-    { self, nixpkgs }:
+    {
+      self,
+      nixpkgs,
+      home-manager,
+    }:
     let
       system = "x86_64-linux";
 
@@ -63,7 +72,18 @@
 
       nixosModules.eve-online = self.nixosModules.default;
 
+      homeManagerModules.default = import ./nix/home-module.nix;
+      homeManagerModules.eve-online = self.homeManagerModules.default;
+      homeModules = self.homeManagerModules;
+
       checks.${system} = {
+        home-module-contract = import ./nix/home-module-contract.nix {
+          inherit home-manager pkgs;
+          module = self.homeManagerModules.default;
+          nixosModule = self.nixosModules.default;
+          inherit nixpkgs system;
+        };
+
         inherit package;
 
         module-contract = import ./nix/module-contract.nix {

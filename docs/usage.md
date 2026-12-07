@@ -238,3 +238,46 @@ Package override arguments are `gamescopeEnable`, `gamescopeWidth`,
 the compositor package. `--help` works without starting a compositor.
 
 See the [upstream Gamescope documentation](https://github.com/ValveSoftware/gamescope#options).
+
+## Home Manager
+
+The flake exports `homeManagerModules.default` and `homeManagerModules.eve-online`
+(also available as `homeModules.default` and `homeModules.eve-online`). Import it
+into the intended user's Home Manager configuration:
+
+```nix
+{
+  imports = [ inputs.eve-online.homeManagerModules.default ];
+  services.eve-online = {
+    enable = true;
+    autoStart = false;
+    # Omit to keep the existing per-user runtime default.
+    # prefix = "/games/eve-online";
+  };
+}
+```
+
+Both modules share the same `services.eve-online` options and package builder.
+The `programs.eve-online.enable` and `.package` aliases work in both. The Home
+Manager module installs the launcher and desktop entry for that user and defines
+`systemctl --user start eve-online`; it does not change system graphics drivers.
+On NixOS, keep `hardware.graphics.enable` and `hardware.graphics.enable32Bit`
+enabled separately. A desktop session with an imported display environment is
+required for the user service, as with the NixOS module.
+
+### Moving from the NixOS module
+
+- Stop `systemctl --user stop eve-online` and close any manually launched clients.
+- Remove or disable the NixOS EVE module and enable the Home Manager module in
+  the same system change. Do not have both modules manage `eve-online.service`.
+- Preserve an explicit `prefix` exactly. For the existing default prefix, keep
+  `prefix = null` (or omit it), use the same user/home and retain any runtime
+  `EVE_ONLINE_PREFIX`, `EVE_ONLINE_HOME` or `XDG_DATA_HOME` overrides.
+- The default remains `$XDG_DATA_HOME/eve-online/prefix`, falling back to
+  `~/.local/share/eve-online/prefix`. Activation does not copy, delete, initialize
+  or relocate the prefix. The launcher retains the existing prefix lock/markers.
+- For a path outside the home directory, create it with appropriate ownership
+  on the system side. Home Manager does not take ownership of `/games`.
+
+This change only adds the module interface; consumers must update their pinned
+input and migrate their host configurations separately after review.
